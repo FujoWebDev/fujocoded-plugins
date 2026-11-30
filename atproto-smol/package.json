@@ -1,0 +1,53 @@
+{
+  "name": "@fujocoded/atproto-smol",
+  "version": "0.0.0",
+  "description": "Tiny ATProto library for identity resolution and AT URI / syntax utilities. For browsers and SSR.",
+  "keywords": [
+    "atproto",
+    "bluesky"
+  ],
+  "homepage": "https://github.com/FujoWebDev/fujocoded-plugins#readme",
+  "bugs": {
+    "url": "https://github.com/FujoWebDev/fujocoded-plugins/issues"
+  },
+  "license": "MIT",
+  "author": "FujoCoded LLC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FujoWebDev/fujocoded-plugins.git"
+  },
+  "files": [
+    "README.md",
+    "dist",
+    "LICENSE",
+    "package.json"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "module": "dist/index.js",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch src/",
+    "validate": "pnpm dlx publint",
+    "test": "vitest --run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@fujocoded/msw-atproto": "^0.0.1",
+    "msw": "^2.13.4",
+    "tsdown": "^0.14.2",
+    "vitest": "^3.2.4"
+  }
+}

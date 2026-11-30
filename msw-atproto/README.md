@@ -15,19 +15,19 @@ requests exactly like real PDSes on the real network would! Set a DID, a handle,
 and the records for each of these accounts, then just let your code read and
 write through normal ATproto PDS endpoints: it will do so while staying
 completely offline. With `@fujocoded/msw-atproto` your Atproto tests can stay
-fast and deterministic, while overrides remain as close as possible to the source
-of truth, which makes them easier to reason about.
+fast and deterministic, while overrides remain as close as possible to the
+source of truth, which makes them easier to reason about.
 
 Thanks to this library, you can (pretend to):
 
 1. Serve DID documents from the PLC directory, the public registry for
    `did:plc:...` accounts
-2. Serve `.well-known/atproto-did`, the handle lookup URL your code needs to know
-   an account's DID
+2. Serve `.well-known/atproto-did`, the handle lookup URL your code needs to
+   know an account's DID
 3. Serve PDS record endpoints like `listRecords`, `getRecord`, `createRecord`,
    `putRecord`, `deleteRecord`, and `applyWrites`
-4. Serve PDS blob endpoints for uploads and reads, so records can point at
-   image or file data
+4. Serve PDS blob endpoints for uploads and reads, so records can point at image
+   or file data
 5. Store successful writes in memory, so a later read sees what the test wrote
 
 > [!IMPORTANT]
@@ -42,7 +42,8 @@ Thanks to this library, you can (pretend to):
 - **Test code that reads Bluesky posts or custom ATproto records** through a
   real `AtpAgent` or `Client`, including for long lists that need pagination
 - **Test code that writes to a PDS**, such as creating a Bluesky post, updating
-  a profile, or deleting a record. These persist across requests in the same test.
+  a profile, or deleting a record. These persist across requests in the same
+  test.
 - **Test records that point at blobs**, such as image refs, sprite sheets, or
   thumbnails, without hosting a real file server
 - **Test identity resolution**, including handle lookup, PLC lookup, missing
@@ -218,14 +219,14 @@ one fake account and registers its handlers with the MSW server.
 - **`pds`** (optional): The fake PDS URL. Defaults to
   `https://pds.fujocoded.test`. The returned fake exposes the final value as
   `repo.pds`
-- **`handle`** (optional): The account handle, like
-  `bobatan.fujocoded.com`. When set, the library will also serve
+- **`handle`** (optional): The account handle, like `bobatan.fujocoded.com`.
+  When set, the library will also serve
   `https://<handle>/.well-known/atproto-did`. Record reads and writes also
   accept this handle in the XRPC `repo` parameter
 - **`records`** (optional): Seed records, grouped by collection NSID, like
   `app.bsky.feed.post`. Each seed record has `{ rkey, value, cid? }`. When `cid`
-  is omitted, the library derives a stable CID from the repo DID, collection, rkey,
-  and value
+  is omitted, the library derives a stable CID from the repo DID, collection,
+  rkey, and value
 - **`blobs`** (optional): Blob bodies the fake PDS can serve from
   `com.atproto.sync.getBlob`. Each seed has `{ cid, body?, contentType? }`
 
@@ -242,8 +243,8 @@ repo.seed("app.bsky.feed.post", []);
 
 - **`pds`**: The URL the handlers answer on
 - **`did`** and **`handle`**: The identity values the fake was created with
-- **`handlers()`**: The MSW handlers for manual registration. Includes
-  identity handlers, all six record endpoints, and both blob endpoints
+- **`handlers()`**: The MSW handlers for manual registration. Includes identity
+  handlers, all six record endpoints, and both blob endpoints
 - **`records()`**: A snapshot of the current stored records
 - **`writes()`**: Successful write requests captured so far
 - **`deletes()`**: Successful delete requests captured so far
@@ -254,8 +255,8 @@ repo.seed("app.bsky.feed.post", []);
   captured deletes, queued failures, and generated counters
 - **`identity.*`**: One-off identity handlers and mutators for missing PLC
   documents, custom DID documents, handle changes, and verification methods
-- **`failOnce.*`**: One-shot ATproto-shaped failure handles for the next matching
-  endpoint request
+- **`failOnce.*`**: One-shot ATproto-shaped failure handles for the next
+  matching endpoint request
 
 ### `useMockRepoIdentity`: faking an identity
 
@@ -266,11 +267,21 @@ needs account identity. It serves the PLC DID document, and (when you pass a
 When the test already has a fake account, you can simply use `repo.identity`
 from `useMockAtprotoRepo(...)` .
 
+If your client resolves handles through an XRPC service, you can register
+`identity.resolveHandle(serviceUrl)` with `server.use()`. For example,
+`server.use(repo.identity.resolveHandle("https://public.api.bsky.app"))` serves
+`com.atproto.identity.resolveHandle` for the repo's configured handle.
+
 #### `MockRepoIdentity` properties
 
 - **`pds`**: The PDS URL advertised by the fake identity
 - **`did`** and **`handle`**: The identity values the fake was created with
 - **`handlers()`**: The MSW handlers for manual registration
+- **`resolveHandle(serviceUrl)`**: Creates an XRPC handle-resolution handler for
+  the given service URL (a base path works too). Requires `handle`, and you
+  register it yourself. It follows `setHandleDid()` and `reset()` like the
+  well-known response does. Register one per fake account to share a resolver;
+  requests for other handles fall through to the next MSW handler
 - **`plcNotFound()`**: Makes PLC lookup return `404 NotFound`
 - **`didDocument(doc)`**: Serves a custom DID document
 - **`wellKnownNotFound()`**: Makes handle lookup return `404`
@@ -286,8 +297,9 @@ from `useMockAtprotoRepo(...)` .
 
 ## `useMockPlcOperationFlow`: faking updates to DID documents
 
-Use `useMockPlcOperationFlow(server, { did, pds?, operation, signedOperation?,
-onSign?, onSubmit? })` when code asks a PDS to update a DID document.
+Use
+`useMockPlcOperationFlow(server, { did, pds?, operation, signedOperation?, onSign?, onSubmit? })`
+when code asks a PDS to update a DID document.
 
 Use `createMockPlcOperationFlow(...)` when you want the flow fake without
 registering it right away. It returns the same object, including `handlers()`.
@@ -359,8 +371,8 @@ repo.failOnce.getBlob({
 });
 ```
 
-To test a network failure or malformed response (or other, pernicious
-cases), use raw MSW:
+To test a network failure or malformed response (or other, pernicious cases),
+use raw MSW:
 
 ```ts
 import { http, HttpResponse } from "msw";

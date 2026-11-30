@@ -123,6 +123,36 @@ export const createMutableRepoIdentity = ({
       return handlers;
     },
     controls: {
+      /**
+       * Serves this handle's current DID from an XRPC resolver service.
+       *
+       * Register the returned handler with `server.use()`. Requires a configured
+       * `handle`; requests for other handles fall through to the next handler.
+       * Shares the mapping changed by `setHandleDid()` and `reset()`.
+       */
+      resolveHandle: (service: string): HttpHandler => {
+        if (!handle) {
+          throw new Error("resolveHandle requires a repo handle");
+        }
+        const endpoint = new URL(service);
+        endpoint.pathname = `${endpoint.pathname.replace(/\/$/, "")}/xrpc/com.atproto.identity.resolveHandle`;
+        endpoint.search = "";
+        endpoint.hash = "";
+
+        return http.get(
+          ({ request }) => {
+            const url = new URL(request.url);
+            return (
+              url.origin === endpoint.origin &&
+              url.pathname === endpoint.pathname &&
+              // Handles are case-insensitive.
+              url.searchParams.get("handle")?.toLowerCase() ===
+                handle.toLowerCase()
+            );
+          },
+          () => HttpResponse.json({ did: handleDid }),
+        );
+      },
       plcNotFound: (): HttpHandler =>
         http.get(`https://plc.directory/${encodeURIComponent(did)}`, () =>
           HttpResponse.json(

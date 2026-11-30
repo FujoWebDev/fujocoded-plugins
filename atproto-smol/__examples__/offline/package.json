@@ -1,0 +1,10 @@
+{
+  "name": "atproto-smol-offline-example",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fujocoded/atproto-smol": "workspace:*",
+    "@fujocoded/msw-atproto": "workspace:*",
+    "msw": "^2.13.4"
+  }
+}

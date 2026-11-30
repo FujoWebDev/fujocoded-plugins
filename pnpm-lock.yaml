@@ -541,6 +541,33 @@ importers:
         specifier: ^3.1.1
         version: 3.2.7(@types/debug@4.1.13)(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(msw@2.15.0(@types/node@24.19.2)(typescript@5.9.3))(yaml@2.9.1)
 
+  atproto-smol:
+    devDependencies:
+      '@fujocoded/msw-atproto':
+        specifier: ^0.0.1
+        version: link:../msw-atproto
+      msw:
+        specifier: ^2.13.4
+        version: 2.15.0(@types/node@24.19.2)(typescript@5.9.3)
+      tsdown:
+        specifier: ^0.14.2
+        version: 0.14.2(typescript@5.9.3)
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(msw@2.15.0(@types/node@24.19.2)(typescript@5.9.3))(yaml@2.9.1)
+
+  atproto-smol/__examples__/offline:
+    dependencies:
+      '@fujocoded/atproto-smol':
+        specifier: workspace:*
+        version: link:../..
+      '@fujocoded/msw-atproto':
+        specifier: workspace:*
+        version: link:../../../msw-atproto
+      msw:
+        specifier: ^2.13.4
+        version: 2.15.0(@types/node@24.19.2)(typescript@5.9.3)
+
   expressive-code-caption:
     dependencies:
       '@expressive-code/core':
