@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { http, HttpResponse } from "msw";
 
 import {
   createMockAtprotoRepo,
@@ -79,6 +80,74 @@ describe("createMockRepoIdentity", () => {
 
     await expect(changedHandle.text()).resolves.toBe("did:plc:other");
   });
+
+  it.each([
+    "https://resolver.fujocoded.test",
+    "https://resolver.fujocoded.test/api/",
+  ])(
+    "resolves each configured handle at %s and leaves other requests alone",
+    async (service) => {
+      const identity = createMockRepoIdentity({ did: DID, handle: HANDLE });
+      const other = createMockAtprotoRepo({
+        did: "did:plc:bbbbbbbbbbbbbbbbbbbbbbbb",
+        handle: "bobatan.fujocoded.test",
+      });
+      const endpoint = `${service.replace(/\/$/, "")}/xrpc/com.atproto.identity.resolveHandle`;
+      server.use(
+        identity.resolveHandle(service),
+        other.identity.resolveHandle(service),
+        http.get(endpoint, () => new HttpResponse(null, { status: 418 })),
+      );
+
+      for (const [handle, did] of [
+        [HANDLE, DID],
+        ["bobatan.fujocoded.test", "did:plc:bbbbbbbbbbbbbbbbbbbbbbbb"],
+      ]) {
+        const response = await fetch(`${endpoint}?handle=${handle}`);
+        expect(response.status).toBe(200);
+        await expect(response.json()).resolves.toEqual({ did });
+      }
+
+      for (const query of ["", "?handle=unknown.fujocoded.test"]) {
+        const unmatched = await fetch(`${endpoint}${query}`);
+        expect(unmatched.status).toBe(418);
+      }
+    },
+  );
+
+  it("requires a configured handle before creating a resolver handler", () => {
+    const identity = createMockRepoIdentity({ did: DID });
+    expect(() =>
+      identity.resolveHandle("https://resolver.fujocoded.test"),
+    ).toThrow("resolveHandle requires a repo handle");
+  });
+
+  it("matches the handle in any case", async () => {
+    const identity = createMockRepoIdentity({
+      did: DID,
+      handle: "Bobatan.Fujocoded.test",
+    });
+    const service = "https://resolver.fujocoded.test";
+    server.use(identity.resolveHandle(service));
+
+    const response = await fetch(
+      `${service}/xrpc/com.atproto.identity.resolveHandle?handle=bobatan.fujocoded.test`,
+    );
+    await expect(response.json()).resolves.toEqual({ did: DID });
+  });
+
+  it.each(["", "?handle=unknown.fujocoded.test"])(
+    "keeps unmatched resolver requests subject to the server policy: %s",
+    async (query) => {
+      const identity = createMockRepoIdentity({ did: DID, handle: HANDLE });
+      const service = "https://resolver.fujocoded.test";
+      server.use(identity.resolveHandle(service));
+
+      await expect(
+        fetch(`${service}/xrpc/com.atproto.identity.resolveHandle${query}`),
+      ).rejects.toThrow(/onUnhandledRequest/);
+    },
+  );
 });
 
 describe("repo identity controls", () => {
@@ -209,7 +278,9 @@ describe("repo identity controls", () => {
 
   it("updates the well-known handle baseline and resets identity state", async () => {
     const repo = createMockAtprotoRepo({ did: DID, handle: HANDLE, pds: PDS });
-    server.use(...repo.handlers());
+    const resolver = "https://resolver.fujocoded.test";
+    const resolveUrl = `${resolver}/xrpc/com.atproto.identity.resolveHandle?handle=${HANDLE}`;
+    server.use(...repo.handlers(), repo.identity.resolveHandle(resolver));
 
     repo.identity.setDidDocument({
       id: DID,
@@ -229,6 +300,10 @@ describe("repo identity controls", () => {
       alsoKnownAs: ["at://changed.example.test"],
     });
     await expect(changedHandle.text()).resolves.toBe("did:plc:other");
+    const changedResolution = await fetch(resolveUrl);
+    await expect(changedResolution.json()).resolves.toEqual({
+      did: "did:plc:other",
+    });
 
     repo.identity.reset();
     const resetDocument = await fetch(
@@ -252,5 +327,7 @@ describe("repo identity controls", () => {
       alsoKnownAs: ["at://changed.example.test"],
     });
     await expect(resetHandle.text()).resolves.toBe(DID);
+    const resetResolution = await fetch(resolveUrl);
+    await expect(resetResolution.json()).resolves.toEqual({ did: DID });
   });
 });
