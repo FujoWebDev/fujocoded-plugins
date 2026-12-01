@@ -129,7 +129,7 @@ importers:
         version: 0.7.6
     devDependencies:
       '@fujocoded/msw-atproto':
-        specifier: ^0.0.1
+        specifier: ^0.0.2
         version: link:../msw-atproto
       astro:
         specifier: ^7.3.1
@@ -223,7 +223,7 @@ importers:
         specifier: ^0.21.0
         version: 0.21.3
       '@fujocoded/msw-atproto':
-        specifier: ^0.0.1
+        specifier: ^0.0.2
         version: link:../msw-atproto
       glob:
         specifier: ^13.0.6
@@ -544,7 +544,7 @@ importers:
   atproto-smol:
     devDependencies:
       '@fujocoded/msw-atproto':
-        specifier: ^0.0.1
+        specifier: ^0.0.2
         version: link:../msw-atproto
       msw:
         specifier: ^2.13.4

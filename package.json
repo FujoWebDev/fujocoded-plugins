@@ -6,7 +6,7 @@
     "build": "turbo run build",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
-    "release": "pnpm run build && changeset publish --provenance",
+    "release": "pnpm run build && changeset publish",
     "sherif": "pnpm dlx sherif@latest --ignore-rule non-existant-packages --fail-on-warnings",
     "lint": "oxlint --type-aware",
     "lint:fix": "oxlint --type-aware --fix",

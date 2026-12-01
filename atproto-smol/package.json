@@ -1,6 +1,6 @@
 {
   "name": "@fujocoded/atproto-smol",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Tiny ATProto library for identity resolution and AT URI / syntax utilities. For browsers and SSR.",
   "keywords": [
     "atproto",
@@ -45,7 +45,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@fujocoded/msw-atproto": "^0.0.1",
+    "@fujocoded/msw-atproto": "^0.0.2",
     "msw": "^2.13.4",
     "tsdown": "^0.14.2",
     "vitest": "^3.2.4"
