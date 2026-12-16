@@ -46,12 +46,13 @@
     "mdast-util-to-hast": "^13.2.0"
   },
   "devDependencies": {
+    "@expressive-code/core": "^0.44.4",
     "hast-util-to-html": "^9.0.5",
     "tsup": "^8.1.0",
     "typescript": "^5.5.2",
     "vitest": "^3.2.4"
   },
   "peerDependencies": {
-    "@expressive-code/core": "^0.35.3"
+    "@expressive-code/core": ">=0.35.3"
   }
 }
