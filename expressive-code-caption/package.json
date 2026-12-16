@@ -38,6 +38,7 @@
   "scripts": {
     "build": "tsup index.ts --format cjs,esm --dts --clean",
     "validate": " npx publint",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -45,8 +46,10 @@
     "mdast-util-to-hast": "^13.2.0"
   },
   "devDependencies": {
+    "hast-util-to-html": "^9.0.5",
     "tsup": "^8.1.0",
-    "typescript": "^5.5.2"
+    "typescript": "^5.5.2",
+    "vitest": "^3.2.4"
   },
   "peerDependencies": {
     "@expressive-code/core": "^0.35.3"

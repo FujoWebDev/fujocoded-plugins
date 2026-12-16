@@ -11,10 +11,6 @@ const captionData = new AttachedPluginData<CaptionData>(() => ({}));
 export function pluginCodeCaption() {
   return definePlugin({
     name: "Code caption",
-    baseStyles: `
-      figcaption:last-child {
-        background-color: black;
-      }`,
     hooks: {
       preprocessCode: (context) => {
         const allLines = [...context.codeBlock.getLines()];
@@ -26,7 +22,10 @@ export function pluginCodeCaption() {
           if (index === allLines.length - 1) return false;
           return line.text === "---";
         });
-        if (!captionStartLine) return;
+        // findLastIndex returns -1 when there is no opening fence
+        if (captionStartLine <= 0) {
+          return;
+        }
 
         const blockData = captionData.getOrCreateFor(context.codeBlock);
         blockData.caption = allLines

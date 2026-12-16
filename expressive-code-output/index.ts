@@ -11,7 +11,8 @@ export function pluginCodeOutput() {
     name: "Code output",
     baseStyles: ` 
     .expressive-code .frame pre.output {
-      background-color: #171a28;
+      background-color: var(--ec-codeBg);
+      color: var(--ec-codeFg);
       display: block;
       border: var(--ec-brdWd) solid var(--ec-brdCol);
       border-top: var(--ec-brdWd) dashed var(--ec-brdCol);
