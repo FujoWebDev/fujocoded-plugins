@@ -42,11 +42,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@expressive-code/core": "^0.41.3",
     "mdast-util-to-hast": "^13.2.0"
   },
   "devDependencies": {
-    "@expressive-code/plugin-frames": "^0.41.3",
+    "@expressive-code/core": "^0.44.4",
+    "@expressive-code/plugin-frames": "^0.44.4",
     "@types/hast": "^3.0.4",
     "hast-util-select": "^6.0.4",
     "hast-util-to-html": "^9.0.0",
@@ -54,5 +54,8 @@
     "tsup": "^8.1.0",
     "typescript": "^5.5.2",
     "vitest": "^3.2.4"
+  },
+  "peerDependencies": {
+    "@expressive-code/core": ">=0.35.3"
   }
 }
