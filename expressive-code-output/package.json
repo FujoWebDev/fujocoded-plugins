@@ -1,6 +1,6 @@
 {
   "name": "@fujocoded/expressive-code-output",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Allow adding output for expressive code blocks.",
   "keywords": [
     "remark"
