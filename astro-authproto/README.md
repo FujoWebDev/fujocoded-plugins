@@ -39,6 +39,8 @@ In this package, you'll find:
     given a logged in user, it behaves exactly like `getLoggedInAgent`.
   - `getBlueskyAgent` returns an agent for the Bluesky appview (public by
     default, or authenticated if a logged in user is passed).
+  - `getAuthproto(Astro)` returns who's logged in for this request: the user,
+    their OAuth session, and their PDS URL.
 
 ## What can you do with `@fujocoded/authproto`?
 
@@ -212,9 +214,10 @@ These settings go inside the `authproto({ ... })` call in your
 
 - `applicationName`, required. The name of your application. For example, you
   can set this to `"My personal guestbook"`!
-- `applicationDomain`, required. The full URL where your site is (or will be)
-  available in production, including the scheme. For example:
-  `"https://example.com"`.
+- `applicationDomain`, optional. The full URL where your site is (or will be)
+  available in production, including the scheme. Defaults to the
+  [`site`](https://docs.astro.build/en/reference/configuration-reference/#site)
+  in your Astro config—if that's already set, you don't need this one!
 - `defaultDevUser`, optional. A handle that gets pre-filled into the
   [login form](#customizing-login-and-authorization-forms) while you're
   developing your site locally (never in production). Saves you from re-typing

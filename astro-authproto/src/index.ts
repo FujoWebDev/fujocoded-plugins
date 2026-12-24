@@ -6,6 +6,7 @@ import {
   getConfig,
   getHooksImport,
   getStoresImport,
+  resolveDomains,
   type ConfigOptions,
 } from "./lib/config.js";
 import { readFile } from "node:fs/promises";
@@ -123,7 +124,6 @@ const addAtProtoRoutes = (injectRoute: (_: InjectedRoute) => void) => {
 export default (
   configOptions: ConfigOptions = {
     applicationName: "AuthProto Application",
-    applicationDomain: "http://localhost:4321",
   },
 ): AstroIntegration => ({
   name: "fujocoded:authproto",
@@ -144,6 +144,7 @@ export default (
                 isDev: process.env.NODE_ENV === "development",
                 devPort: config.server?.port,
                 devServerHost: config.server?.host,
+                site: config.site,
               }),
               "fujocoded:authproto/stores": getStoresImport(
                 configOptions.driver?.name,
@@ -208,7 +209,13 @@ export default (
         let publicHostname: string | undefined;
         let publicProtocol: string | undefined;
         try {
-          const parsed = new URL(configOptions.applicationDomain);
+          const parsed = new URL(
+            resolveDomains({
+              options: configOptions,
+              site: config.site,
+              devUrl: undefined,
+            }).applicationDomain,
+          );
           if (
             parsed.protocol === "https:" &&
             parsed.hostname !== "localhost" &&
