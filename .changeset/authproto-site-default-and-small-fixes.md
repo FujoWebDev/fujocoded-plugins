@@ -21,3 +21,11 @@
 - `getAuthproto(Astro)` from `@fujocoded/authproto/helpers` gives server code
   the logged-in user, their account details, their OAuth session, and their
   PDS URL.
+- The startup warning about `output: "static"` no longer shows on every site
+  that uses Astro's default output. It now only shows when every page on your
+  site is prerendered, and tells you how to change that.
+- The `security.allowedDomains` hint also shows on sites that use Astro's
+  default output, where it was skipped before.
+- The messages about a missing `driver` now say it's Authproto's `driver`
+  option, and how to keep logins in memory on purpose:
+  `driver: { name: "memory" }`.

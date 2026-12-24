@@ -576,9 +576,10 @@ If you can't run a classic database, you can:
   KV all work. Set the same kind of driver on both `session.driver` and
   Authproto's `driver`.
 
-You can also leave both on the default `memory` driver if you're OK with
-visitors having to log back in every time the server restarts. Nothing
-else changes.
+You can also keep both in memory if you're OK with visitors having to log back
+in every time the server restarts. Astro's `session.driver` can stay on its
+default, just set `driver: { name: "memory" }` so Authproto knows you mean it.
+Otherwise, a production build will error.
 
 ### With a file on disk
 
