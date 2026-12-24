@@ -1,4 +1,9 @@
-import type { AstroIntegration, InjectedRoute, ViteUserConfig } from "astro";
+import type {
+  AstroIntegration,
+  HookParameters,
+  InjectedRoute,
+  ViteUserConfig,
+} from "astro";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
@@ -74,6 +79,36 @@ const createServerVirtualModulesPlugin = (
 export const LOGGED_IN_DID_TEMPLATE = "{loggedInUser.did}";
 export const LOGGED_IN_HANDLE_TEMPLATE = "{loggedInUser.handle}";
 export const REDIRECT_TO_REFERER_TEMPLATE = "{referer}";
+
+/**
+ * Warns when none of the site's own pages can read the login.
+ */
+const warnIfAllPrerendered = (() => {
+  // Astro lists the routes again on every page save while developing. Once
+  // is enough, so we save whether we already gave the warning.
+  let hasWarned = false;
+  return ({
+    routes,
+    logger,
+  }: Pick<HookParameters<"astro:routes:resolved">, "routes" | "logger">) => {
+    // Authproto's own routes are always rendered on demand, so only the
+    // site's own pages and endpoints say whether one can read the login.
+    const siteRoutes = routes.filter(
+      (route) => route.origin === "project" && route.type !== "redirect",
+    );
+    if (
+      siteRoutes.length > 0 &&
+      siteRoutes.every((route) => route.isPrerendered) &&
+      !hasWarned
+    ) {
+      hasWarned = true;
+      logger.warn(
+        "Every page on your site is prerendered, so the pages themselves can't tell who's logged in (a `server:defer` component still can). Add `export const prerender = false` to the pages that need it, or set `output: \"server\"` in your Astro config.",
+      );
+    }
+  };
+})();
+
 /**
  * Adds all the routes necessary for OAuth and its callbacks to work:
  * - `/oauth/login`, called to start the login flow
@@ -172,7 +207,15 @@ export default (
         entrypoint: path.join(import.meta.dirname, "./routes/middleware.js"),
       });
     },
-    "astro:config:done": async ({ injectTypes, config, logger }) => {
+    "astro:routes:resolved": ({ routes, logger }) => {
+      warnIfAllPrerendered({ routes, logger });
+    },
+    "astro:config:done": async ({
+      injectTypes,
+      config,
+      logger,
+      buildOutput,
+    }) => {
       if (!config.session?.driver && !config.adapter) {
         logger.error(
           "The ATproto OAuth integration uses Astro's session storage, which requires a session driver or an adapter. You have neither set. For more information, see https://docs.astro.build/en/guides/sessions/",
@@ -181,11 +224,11 @@ export default (
       if (!configOptions.driver) {
         if (process.env.NODE_ENV === "development") {
           logger.warn(
-            "The ATproto OAuth integration requires a configured session driver in production. This will be ok for dev mode.",
+            "Authproto's `driver` option isn't set, so logins are kept in memory and lost when the server restarts. That's ok while developing, but a production build will error until you choose one. To keep logins in memory there too, set `driver: { name: \"memory\" }`.",
           );
         } else {
           throw new Error(
-            "The ATproto OAuth integration requires a configured session driver in production.",
+            "Set Authproto's `driver` option before building for production: it's where logins are stored. If you're ok with logins being lost on every restart, say so with `driver: { name: \"memory\" }`. See https://docs.astro.build/en/reference/configuration-reference/#sessiondriver for the other choices.",
           );
         }
       }
@@ -194,15 +237,11 @@ export default (
           "ATproto requires the local redirect URL to be 127.0.0.1 (not localhost) but your site is not running on a network address. Run `astro dev --host` to fix this.",
         );
       }
-      if (config.output === "static") {
-        // TODO: check if a static site with some routes marked as dynamic
-        // works.
-        logger.warn(
-          `Your Astro output config is "static". The login status is only available on dynamically rendered pages.`,
-        );
-      }
       if (
-        config.output === "server" &&
+        // Astro's `output` setting can't answer this: a "static" site still
+        // renders some routes on demand, and those are the ones that check
+        // where a form was sent from.
+        buildOutput === "server" &&
         config.security?.checkOrigin !== false &&
         (config.security?.allowedDomains?.length ?? 0) === 0
       ) {
