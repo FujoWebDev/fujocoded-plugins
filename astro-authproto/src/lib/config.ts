@@ -57,8 +57,21 @@ export type ScopesOption =
     };
 
 export interface ConfigOptions {
+  /**
+   * Required. The name of your application, for example
+   * `"My personal ATfujo Guestbook"`. People see it when they're asked to
+   * approve the login.
+   */
   applicationName: string;
-  applicationDomain: string;
+  /**
+   * Optional. The full URL where your site is available in production,
+   * including the scheme.
+   *
+   * Defaults to Astro's `site`. A production build will error when neither is
+   * set. During development, logins come back to your local URL unless
+   * `externalDomain` is set.
+   */
+  applicationDomain?: string;
   defaultDevUser?: string;
   externalDomain?: string;
   driver?: AllDriverOptions | AstroDriverOption;
@@ -136,28 +149,58 @@ const resolveScopesOption = (scopesOption?: ScopesOption): OAuthScope[] => {
 const exportConst = (name: string, value: unknown): string =>
   `export const ${name} = ${JSON.stringify(value)};`;
 
+/**
+ * Returns the site's public URL, and the URL logins come back to.
+ *
+ * The public URL is Authproto's own `applicationDomain` when set, otherwise
+ * Astro's `site`. When neither is set, development falls back to its local
+ * URL, but a production build will error.
+ */
+export const resolveDomains = ({
+  options,
+  site,
+  devUrl,
+}: {
+  options: Pick<ConfigOptions, "applicationDomain" | "externalDomain">;
+  site: string | undefined;
+  /** The local URL while developing, `undefined` in a production build. */
+  devUrl: string | undefined;
+}) => {
+  const applicationDomain = options.applicationDomain ?? site ?? devUrl;
+  if (!applicationDomain) {
+    throw new Error(
+      "Set Astro's `site` or Authproto's `applicationDomain` to your public site URL.",
+    );
+  }
+  return {
+    applicationDomain,
+    externalDomain: options.externalDomain ?? devUrl ?? applicationDomain,
+  };
+};
+
 export const getConfig = ({
   options,
   isDev,
   devPort,
   devServerHost,
+  site,
 }: {
   options: ConfigOptions;
   isDev: boolean;
   devPort?: number;
   devServerHost?: string | boolean;
+  site?: string;
 }) => {
+  const { applicationDomain, externalDomain } = resolveDomains({
+    options,
+    site,
+    devUrl: isDev ? `http://127.0.0.1:${devPort ?? 4321}/` : undefined,
+  });
   const isDevServerHostSet = Boolean(devServerHost);
   const finalDriver = options.driver ?? {
     name: "memory",
     options: undefined,
   };
-
-  const externalDomain =
-    options.externalDomain ??
-    (isDev
-      ? `http://127.0.0.1:${devPort ?? 4321}/`
-      : options.applicationDomain);
 
   const scopes = resolveScopesOption(options.scopes);
   const defaultScopes = options.defaultScopes
@@ -185,7 +228,7 @@ export const getConfig = ({
     ${driversImport}
     
     ${exportConst("applicationName", options.applicationName)}
-    ${exportConst("applicationDomain", options.applicationDomain)}
+    ${exportConst("applicationDomain", applicationDomain)}
     ${exportConst("defaultDevUser", options.defaultDevUser ?? null)}
     ${exportConst("scopes", scopes)}
     ${exportConst("defaultScopes", defaultScopes)}
@@ -193,7 +236,7 @@ export const getConfig = ({
     ${exportConst("redirectAfterLogin", options.redirects?.afterLogin ?? "{referer}")}
     ${exportConst("redirectAfterLogout", options.redirects?.afterLogout ?? "{referer}")}
     ${exportConst("externalDomain", externalDomain)}
-    export const clientMetadataDomain = process.env.AUTHPROTO_EXTERNAL_DOMAIN ?? ${JSON.stringify(externalDomain)} ?? ${JSON.stringify(options.applicationDomain)};
+    export const clientMetadataDomain = process.env.AUTHPROTO_EXTERNAL_DOMAIN ?? ${JSON.stringify(externalDomain)};
     ${exportConst("isDevServerHostSet", isDevServerHostSet)}
     ${exportConst("isDev", isDev)}
     `;

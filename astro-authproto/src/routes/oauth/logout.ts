@@ -1,6 +1,9 @@
 import type { APIContext } from "astro";
 import { getOAuthClient } from "../../lib/auth.js";
-import { getRedirectUrl } from "../../lib/redirects.js";
+import {
+  getLoggedOutRedirectUrl,
+  getRedirectUrl,
+} from "../../lib/redirects.js";
 import { redirectAfterLogout } from "fujocoded:authproto/config";
 import {
   clearSessionGrant,
@@ -40,7 +43,12 @@ export const POST = async ({
   const { did: userDid } = await readSessionGrant(session);
   if (!session || !userDid) {
     console.error("User is not logged in but logout was attempted.");
-    return redirect(redirectAfterLogout);
+    return redirect(
+      getLoggedOutRedirectUrl({
+        redirectToBase: redirectAfterLogout,
+        referer: request.headers.get("referer") ?? "",
+      }),
+    );
   }
 
   // Check if a custom redirect was passed in the form data

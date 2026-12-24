@@ -1,3 +1,5 @@
+import { runInNewContext } from "node:vm";
+
 import { describe, expect, test } from "vitest";
 
 import { createClientMetadata } from "../src/lib/auth.ts";
@@ -12,6 +14,89 @@ const parseClientId = (clientId: string | undefined): URL => {
 };
 
 describe("authproto config virtual module", () => {
+  test.each([true, false])(
+    "defaults applicationDomain to Astro site when isDev=%s",
+    (isDev) => {
+      const source = getConfig({
+        options: {
+          applicationName: "Boba-tan's blog",
+          driver: { name: "astro:db" },
+        },
+        site: "https://bobatan.fujocoded.test/",
+        isDev,
+      });
+      const executableSource = source
+        .replace(/^\s*import .*$/gm, "")
+        .replace(/\bexport const\b/g, "const");
+      const domains = runInNewContext(
+        `${executableSource}; ({ applicationDomain, externalDomain });`,
+        { process },
+      );
+      expect(domains).toEqual({
+        applicationDomain: "https://bobatan.fujocoded.test/",
+        externalDomain: isDev
+          ? "http://127.0.0.1:4321/"
+          : "https://bobatan.fujocoded.test/",
+      });
+    },
+  );
+
+  test("an explicit applicationDomain overrides Astro site", () => {
+    const source = getConfig({
+      options: {
+        applicationName: "Boba-tan's blog",
+        applicationDomain: "https://auth.fujocoded.test/",
+        driver: { name: "astro:db" },
+      },
+      site: "https://bobatan.fujocoded.test/",
+      isDev: false,
+    });
+    const executableSource = source
+      .replace(/^\s*import .*$/gm, "")
+      .replace(/\bexport const\b/g, "const");
+    const domains = runInNewContext(
+      `${executableSource}; ({ applicationDomain, externalDomain });`,
+      { process },
+    );
+    expect(domains).toEqual({
+      applicationDomain: "https://auth.fujocoded.test/",
+      externalDomain: "https://auth.fujocoded.test/",
+    });
+  });
+
+  test("development needs no application domain", () => {
+    const source = getConfig({
+      options: {
+        applicationName: "Boba-tan's blog",
+        driver: { name: "astro:db" },
+      },
+      isDev: true,
+    });
+    const executableSource = source
+      .replace(/^\s*import .*$/gm, "")
+      .replace(/\bexport const\b/g, "const");
+    const domains = runInNewContext(
+      `${executableSource}; ({ applicationDomain, externalDomain });`,
+      { process },
+    );
+    expect(domains).toEqual({
+      applicationDomain: "http://127.0.0.1:4321/",
+      externalDomain: "http://127.0.0.1:4321/",
+    });
+  });
+
+  test("a production build explains how to configure a missing application domain", () => {
+    expect(() =>
+      getConfig({
+        options: {
+          applicationName: "Boba-tan's blog",
+          driver: { name: "astro:db" },
+        },
+        isDev: false,
+      }),
+    ).toThrow(/site.*applicationDomain/);
+  });
+
   test("emits parseable JavaScript for quoted string options", () => {
     const source = getConfig({
       options: {
@@ -37,7 +122,7 @@ describe("authproto config virtual module", () => {
     );
     expect(source).toContain('export const driverName = "memory";');
     expect(source).toContain(
-      'export const clientMetadataDomain = process.env.AUTHPROTO_EXTERNAL_DOMAIN ?? "https://fujocoded.test/\\"quoted\\"" ?? "https://fujocoded.test/\\"quoted\\"";',
+      'export const clientMetadataDomain = process.env.AUTHPROTO_EXTERNAL_DOMAIN ?? "https://fujocoded.test/\\"quoted\\"";',
     );
   });
 });
