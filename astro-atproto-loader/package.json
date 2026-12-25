@@ -54,7 +54,7 @@
     "@atproto/syntax": "^0.7.5"
   },
   "devDependencies": {
-    "@fujocoded/msw-atproto": "^0.0.1",
+    "@fujocoded/msw-atproto": "^0.0.2",
     "astro": "^7.3.1",
     "msw": "^2.13.4",
     "multiformats": "^13.4.2",
