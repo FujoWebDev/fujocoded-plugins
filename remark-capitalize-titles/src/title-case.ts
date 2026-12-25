@@ -192,7 +192,8 @@ export const titleCase = (
     isFirstTextNode: boolean;
     isLastTextNode: boolean;
     // marks a node whose first word is grammatically glued to the previous inline
-    // sibling (e.g. the `ing` in "`head`ing"), so it must not be force-capped
+    // sibling (e.g. the `ing` in "`head`ing" or the `s` in "**word**s"), so it
+    // must not be force-capped
     firstWordIsContinuation?: boolean;
   },
 ): string => {
@@ -229,7 +230,7 @@ export const titleCase = (
     } else if (word.forceCap) {
       shouldCap = true; // gap before it had hard-cap punctuation (`:`, `?`, …)
     } else if (isContinuation) {
-      shouldCap = false; // glued to a preceding code span ("`head`ing"): leave it
+      shouldCap = false; // glued to the previous inline node ("`head`ing", "**word**s")
     } else if (isFirst && leadingHasHardCap) {
       shouldCap = true; // hard-cap punctuation led the text node
     } else if (isFirst && options.isFirstTextNode && !leadingHasMultiDot) {
@@ -272,55 +273,33 @@ type ParentNode = mdast.Nodes & { children: mdast.Nodes[] };
 const hasChildren = (node: mdast.Nodes): node is ParentNode =>
   "children" in node && Array.isArray(node.children);
 
-// A node is a continuation of the previous code span when everything before
-// its first atom is transparent (`(s)`, `ing` with nothing or only parens/
-// delimiters in front). A leading space or other char means it's a fresh word.
-const startsAsCodeContinuation = (value: string): boolean => {
-  const firstAtom = findAtoms(value)[0];
-  if (!firstAtom) return false;
-  const leadingText = value.slice(0, firstAtom.start);
-  return Array.from(leadingText).every((c) => TRANSPARENT.has(c));
-};
+// Apostrophes that may open a continuation: the `'s` in "`git`'s" or
+// "[github](…)'s" belongs to the word the previous inline node ended.
+const CONTINUATION_MARKS = new Set(["'", "’"]);
 
-// Walk one node, appending its title items in source order and returning
-// whether the last emitted item was a (non-empty) code span — which the next
-// sibling needs to know to detect a continuation. Text nodes with no atoms
-// (pure whitespace/punctuation) are skipped but don't reset the "previous was
-// code" state, so `` `head` ``-then-`ing` survives an empty gap. Recursing
-// through any parent with children means an enclosing block (heading,
-// blockquote, list) is handled correctly, and only its text/code leaves become
-// items.
-const collectTitleItems = (
-  node: mdast.Nodes,
-  items: TitleItem[],
-  previousItemWasCode: boolean,
-): boolean => {
-  if (node.type === "text") {
-    if (findAtoms(node.value).length === 0) return previousItemWasCode;
-    items.push({
-      type: "text",
-      node,
-      firstWordIsContinuation:
-        previousItemWasCode && startsAsCodeContinuation(node.value),
-    });
+// A text node continues the previous node's word when everything before its
+// first atom is transparent or an apostrophe (`(s)`, `ing`, `'s` with nothing
+// else in front). A leading space or other char means it's a fresh word.
+const startsAsContinuation = (value: string) => {
+  const [firstAtom] = findAtoms(value);
+  if (!firstAtom) {
     return false;
   }
+  const leadingText = value.slice(0, firstAtom.start);
+  return Array.from(leadingText).every(
+    (char) => TRANSPARENT.has(char) || CONTINUATION_MARKS.has(char),
+  );
+};
 
-  if (node.type === "inlineCode") {
-    if (node.value.length === 0) return previousItemWasCode;
-    items.push({ type: "code" });
+// Whether the next text node could carry on this item's word:
+// - a code span always can ("`head`ing");
+// - text can when it ends on a letter or digit ("**word**s", "[github](…)'s");
+// - nothing before the first item means there is no word to carry on.
+const endsMidWord = (item: TitleItem | undefined) => {
+  if (item?.type === "code") {
     return true;
   }
-
-  if (hasChildren(node)) {
-    let lastItemWasCode = previousItemWasCode;
-    for (const child of node.children) {
-      lastItemWasCode = collectTitleItems(child, items, lastItemWasCode);
-    }
-    return lastItemWasCode;
-  }
-
-  return previousItemWasCode;
+  return item?.type === "text" && /[\p{L}\p{N}]$/u.test(item.node.value);
 };
 
 // Flatten a node's children into ordered title items. The heading pass passes a
@@ -328,13 +307,29 @@ const collectTitleItems = (
 // document's blocks (so a title that parses as a heading/list/blockquote still
 // reduces to its inline text). Both share this so first/last-word and
 // continuation rules behave identically.
+//
+// - Any parent (heading, blockquote, list, strong, emphasis, link) is walked
+//   into, so only its text and code leaves become items.
+// - Text with no atoms (only whitespace or punctuation) and empty code spans
+//   add no item, so `` `head` `` then `ing` stay glued across an empty gap.
 export const collectTitleItemsFromChildren = (
   children: mdast.Nodes[],
 ): TitleItem[] => {
   const items: TitleItem[] = [];
-  let previousItemWasCode = false;
-  for (const child of children) {
-    previousItemWasCode = collectTitleItems(child, items, previousItemWasCode);
-  }
+  const visit = (node: mdast.Nodes) => {
+    if (node.type === "text" && findAtoms(node.value).length > 0) {
+      items.push({
+        type: "text",
+        node,
+        firstWordIsContinuation:
+          endsMidWord(items.at(-1)) && startsAsContinuation(node.value),
+      });
+    } else if (node.type === "inlineCode" && node.value.length > 0) {
+      items.push({ type: "code" });
+    } else if (hasChildren(node)) {
+      node.children.forEach(visit);
+    }
+  };
+  children.forEach(visit);
   return items;
 };
