@@ -1,6 +1,6 @@
 {
   "name": "@fujocoded/expressive-code-caption",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "Allow adding caption at the end of expressive code blocks.",
   "keywords": [
     "remark"
