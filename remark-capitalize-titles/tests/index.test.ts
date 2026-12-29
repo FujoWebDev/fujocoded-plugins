@@ -217,6 +217,40 @@ describe("Handles inline code spans", () => {
       "## The `head`ing Story",
     );
   });
+
+  test("treats a possessive attached to a code span as a continuation", async () => {
+    expect(await processMarkdown("## `HEAD`'s place in the multiverse")).toBe(
+      "## `HEAD`'s Place in the Multiverse",
+    );
+  });
+});
+
+describe("Handles words split across inline nodes", () => {
+  test("treats a suffix attached to a bold word as a continuation", async () => {
+    expect(await processMarkdown("## working with **branch**es")).toBe(
+      "## Working with **Branch**es",
+    );
+  });
+
+  test("treats a suffix attached to an emphasized word as a continuation", async () => {
+    expect(await processMarkdown("## *switch*ing branches")).toBe(
+      "## *Switch*ing Branches",
+    );
+  });
+
+  test("treats a possessive attached to a link as a continuation", async () => {
+    expect(
+      await processMarkdown(
+        "## uploading to [github](https://github.com)'s remote",
+      ),
+    ).toBe("## Uploading to [GitHub](https://github.com)'s Remote");
+  });
+
+  test("keeps a separate word after an inline node capitalized", async () => {
+    expect(await processMarkdown("## push it or **lose** it")).toBe(
+      "## Push It or **Lose** It",
+    );
+  });
 });
 
 describe("Handles hyphenated compound words", () => {
